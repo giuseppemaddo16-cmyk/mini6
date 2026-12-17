@@ -1,0 +1,27 @@
+name: Figure
+on:
+  push:
+    paths: ["**.zip", ".github/workflows/figure.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: figure
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Compila e pubblica
+        shell: bash
+        run: |
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" repo
+          fatte=0
+          while IFS= read -r -d '' z; do
+            if unzip -p "$z" compila.sh 2>/dev/null | grep "it.figure" >/dev/null; then
+              rm -rf app; unzip -q "$z" -d app
+              (cd app && bash compila.sh < /dev/null)
+              fatte=$((fatte + 1))
+            fi
+          done < <(find repo -iname '*.zip' -print0)
+          if [ "$fatte" = 0 ]; then echo "::error::Mancano gli zip delle figure nella pagina principale."; exit 1; fi
